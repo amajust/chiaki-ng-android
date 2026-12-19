@@ -63,18 +63,18 @@ class AppUpdaterTest
 			  "tag_name": "android-v1.10.1-b6",
 			  "name": "chiaki-ng Android v1.10.1 (build 6)",
 			  "body": "Automated build\n**Version Code:** `106`",
-			  "html_url": "https://github.com/amajust/chiaki-ng/releases/tag/android-v1.10.1-b6",
+			  "html_url": "https://github.com/amajust/chiaki-ng-android/releases/tag/android-v1.10.1-b6",
 			  "draft": false,
 			  "prerelease": false,
 			  "assets": [
 			    {
 			      "name": "chiaki-ng-android-1.10.1-b6-arm64-v8a.apk",
-			      "browser_download_url": "https://github.com/amajust/chiaki-ng/releases/download/android-v1.10.1-b6/chiaki-ng-android-1.10.1-b6-arm64-v8a.apk",
+			      "browser_download_url": "https://github.com/amajust/chiaki-ng-android/releases/download/android-v1.10.1-b6/chiaki-ng-android-1.10.1-b6-arm64-v8a.apk",
 			      "size": 8500000
 			    },
 			    {
 			      "name": "SHA256SUMS.txt",
-			      "browser_download_url": "https://github.com/amajust/chiaki-ng/releases/download/android-v1.10.1-b6/SHA256SUMS.txt",
+			      "browser_download_url": "https://github.com/amajust/chiaki-ng-android/releases/download/android-v1.10.1-b6/SHA256SUMS.txt",
 			      "size": 256
 			    }
 			  ]

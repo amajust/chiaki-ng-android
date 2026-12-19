@@ -70,7 +70,7 @@ data class ReleaseInfo(
 object AppUpdater
 {
 	private const val TAG = "AppUpdater"
-	const val REPO = "amajust/chiaki-ng"
+	const val REPO = "amajust/chiaki-ng-android"
 	private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO/releases/latest"
 	private const val USER_AGENT = "chiaki-ng-android-updater"
 	private const val AUTO_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
