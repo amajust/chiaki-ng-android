@@ -28,8 +28,13 @@ android {
         applicationId "com.metallic.chiaki"
         minSdk 24
         targetSdk 35
-        versionCode 12
-        versionName chiakiVersion
+        versionCode (project.findProperty("chiakiVersionCode") ?: "12").toInteger()
+        versionName chiakiVersion + (project.findProperty("chiakiVersionNameSuffix") ?: "")
+        if (!project.findProperty("chiakiSplitApks")?.toString()?.toBoolean() && project.hasProperty("chiakiAbis")) {
+            ndk {
+                abiFilters(*project.property("chiakiAbis").toString().split(",").collect { it.trim() }.findAll { it })
+            }
+        }
         externalNativeBuild {
             cmake {
                 arguments "-DCHIAKI_ENABLE_TESTS=OFF",
@@ -74,6 +79,22 @@ android {
         }
     }
 
+    if (project.findProperty("chiakiSplitApks")?.toString()?.toBoolean()) {
+        def splitAbis = (project.findProperty("chiakiAbis") ?: "arm64-v8a,armeabi-v7a")
+                .toString()
+                .split(",")
+                .collect { it.trim() }
+                .findAll { it }
+        splits {
+            abi {
+                enable true
+                reset()
+                include(*splitAbis)
+                universalApk true
+            }
+        }
+    }
+
     signingConfigs {
         release
     }
@@ -91,16 +112,24 @@ android {
         properties.load(propertiesFile.newDataInputStream())
     }
 
-    if(properties.containsKey("chiakiKeystore")) {
-        println("Enabling Local Signing")
+    def keystorePath = properties.get("chiakiKeystore") ?: System.getenv("CHIAKI_KEYSTORE_FILE")
+    def keystorePw = properties.get("chiakiKeystorePW") ?: System.getenv("CHIAKI_KEYSTORE_PASSWORD")
+    def keyAliasVal = properties.get("chiakiKeyAlias") ?: System.getenv("CHIAKI_KEY_ALIAS")
+    def keyPw = properties.get("chiakiKeyPW") ?: System.getenv("CHIAKI_KEY_PASSWORD")
+
+    if (keystorePath && keystorePw && keyAliasVal && keyPw) {
+        println("Enabling Release Signing")
+        signingConfigs.release.storeFile = file(keystorePath)
+        signingConfigs.release.storePassword = keystorePw
+        signingConfigs.release.keyAlias = keyAliasVal
+        signingConfigs.release.keyPassword = keyPw
         buildTypes.release.signingConfig = signingConfigs.release
-        buildTypes.debug.signingConfig = signingConfigs.release
-        signingConfigs.release.storeFile = file(properties.get("chiakiKeystore"))
-        signingConfigs.release.storePassword = properties.get("chiakiKeystorePW")
-        signingConfigs.release.keyAlias = properties.get("chiakiKeyAlias")
-        signingConfigs.release.keyPassword = properties.get("chiakiKeyPW")
+        if (properties.containsKey("chiakiKeystore")) {
+            buildTypes.debug.signingConfig = signingConfigs.release
+        }
     } else {
-        println("Signing not enabled")
+        println("No release keystore configured; signing release APK with debug key for installability")
+        buildTypes.release.signingConfig = signingConfigs.debug
     }
 }
 
