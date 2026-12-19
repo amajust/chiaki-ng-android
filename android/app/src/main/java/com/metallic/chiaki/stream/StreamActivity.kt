@@ -46,7 +46,7 @@ class StreamActivity : AppCompatActivity()
 	companion object
 	{
 		const val EXTRA_CONNECT_INFO = "connect_info"
-		private const val HIDE_UI_TIMEOUT_MS = 2000L
+		private const val HIDE_UI_TIMEOUT_MS = 5000L
 	}
 
 	private lateinit var viewModel: StreamViewModel
@@ -81,6 +81,12 @@ class StreamActivity : AppCompatActivity()
 			.forEach { bindTouchControlsFragment(it) }
 
 		WindowCompat.setDecorFitsSystemWindows(window, false)
+		if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+		{
+			window.attributes = window.attributes.apply {
+				layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+			}
+		}
 		insetsController = WindowCompat.getInsetsController(window, window.decorView)
 		insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
@@ -115,9 +121,43 @@ class StreamActivity : AppCompatActivity()
 			showOverlay()
 		}
 
-		binding.displayModeToggle.addOnButtonCheckedListener { _, _, _ ->
+		val prefs = Preferences(this)
+		val initialDisplayButton = when(prefs.displayMode)
+		{
+			"zoom" -> R.id.display_mode_zoom_button
+			"stretch" -> R.id.display_mode_stretch_button
+			else -> R.id.display_mode_normal_button
+		}
+		binding.displayModeToggle.check(initialDisplayButton)
+
+		binding.displayModeToggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
+			if(!isChecked)
+				return@addOnButtonCheckedListener
+			prefs.displayMode = when(checkedId)
+			{
+				R.id.display_mode_zoom_button -> "zoom"
+				R.id.display_mode_stretch_button -> "stretch"
+				else -> "fit"
+			}
 			adjustStreamViewAspect()
 			showOverlay()
+		}
+
+		binding.streamMenuButton.setOnClickListener {
+			if(binding.overlay.isVisible)
+			{
+				uiVisibilityHandler.removeCallbacks(hideSystemUIRunnable)
+				hideOverlay()
+				hideSystemUI()
+			}
+			else
+			{
+				showOverlay()
+			}
+		}
+
+		binding.exitStreamButton.setOnClickListener {
+			finish()
 		}
 
 		//viewModel.session.attachToTextureView(textureView)
@@ -187,7 +227,10 @@ class StreamActivity : AppCompatActivity()
 		viewModel.session.resume()
 	}
 
-	private val hideSystemUIRunnable = Runnable { hideSystemUI() }
+	private val hideSystemUIRunnable = Runnable {
+		hideOverlay()
+		hideSystemUI()
+	}
 
 	private fun showOverlay()
 	{

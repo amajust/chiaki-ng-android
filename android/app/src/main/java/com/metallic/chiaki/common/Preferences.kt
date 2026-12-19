@@ -137,4 +137,8 @@ class Preferences(context: Context)
 		else
 			it.copy(bitrate = bitrate)
 	}
+
+	var displayMode: String
+		get() = sharedPreferences.getString("stream_display_mode", "fit") ?: "fit"
+		set(value) { sharedPreferences.edit().putString("stream_display_mode", value).apply() }
 }

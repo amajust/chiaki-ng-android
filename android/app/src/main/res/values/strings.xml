@@ -105,6 +105,8 @@
     <string name="display_hosts_empty_discovery_on_info">No consoles added or discovered.</string>
     <string name="stream_on_screen_controls">On-Screen Controls</string>
     <string name="stream_touchpad_only">Touchpad only</string>
+    <string name="stream_menu">Stream Menu</string>
+    <string name="stream_exit">Exit</string>
     <string name="preferences_check_updates_title">Check for Updates</string>
     <string name="preferences_check_updates_summary">Installed version: %s</string>
     <string name="updater_checking">Checking for updates…</string>
