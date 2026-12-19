@@ -208,7 +208,7 @@ data class ControllerState constructor(
 		leftY = maxAbs(leftY, o.leftY),
 		rightX = maxAbs(rightX, o.rightX),
 		rightY = maxAbs(rightY, o.rightY),
-		touches = touches.zip(o.touches) { a, b -> if(a.id >= 0) a else b }.toTypedArray(),
+		touches = touches.zip(o.touches) { a, b -> (if(a.id >= 0) a else b).copy() }.toTypedArray(),
 		gyroX = gyroX,
 		gyroY = gyroY,
 		gyroZ = gyroZ,
@@ -219,6 +219,10 @@ data class ControllerState constructor(
 		orientY = orientY,
 		orientZ = orientZ,
 		orientW = orientW
+	)
+
+	fun deepCopy(): ControllerState = copy(
+		touches = touches.map { it.copy() }.toTypedArray()
 	)
 
 	override fun equals(other: Any?): Boolean

@@ -2,11 +2,10 @@ package com.metallic.chiaki.session
 
 import android.content.Context
 import android.hardware.*
+import android.hardware.display.DisplayManager
 import android.view.*
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.OnLifecycleEvent
 import com.metallic.chiaki.common.Preferences
 import com.metallic.chiaki.lib.ControllerState
 
@@ -18,9 +17,13 @@ class StreamInput(val context: Context, val preferences: Preferences)
 	{
 		val controllerState = sensorControllerState or keyControllerState or motionControllerState
 
-		val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-		@Suppress("DEPRECATION")
-		when(windowManager.defaultDisplay.rotation)
+		val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+		val rotation = displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: run {
+			val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+			@Suppress("DEPRECATION")
+			windowManager.defaultDisplay.rotation
+		}
+		when(rotation)
 		{
 			Surface.ROTATION_90 -> {
 				controllerState.accelX *= -1.0f
@@ -86,9 +89,8 @@ class StreamInput(val context: Context, val preferences: Preferences)
 		override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
 	}
 
-	private val motionLifecycleObserver = object: LifecycleObserver {
-		@OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
-		fun onResume()
+	private val motionLifecycleObserver = object: DefaultLifecycleObserver {
+		override fun onResume(owner: LifecycleOwner)
 		{
 			val samplingPeriodUs = 4000
 			val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -101,8 +103,7 @@ class StreamInput(val context: Context, val preferences: Preferences)
 			}
 		}
 
-		@OnLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-		fun onPause()
+		override fun onPause(owner: LifecycleOwner)
 		{
 			val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
 			sensorManager.unregisterListener(sensorEventListener)
@@ -130,21 +131,22 @@ class StreamInput(val context: Context, val preferences: Preferences)
 		{
 			KeyEvent.KEYCODE_BUTTON_L2 -> {
 				keyControllerState.l2State = if(event.action == KeyEvent.ACTION_DOWN) UByte.MAX_VALUE else 0U
+				controllerStateUpdated()
 				return true
 			}
 			KeyEvent.KEYCODE_BUTTON_R2 -> {
 				keyControllerState.r2State = if(event.action == KeyEvent.ACTION_DOWN) UByte.MAX_VALUE else 0U
+				controllerStateUpdated()
 				return true
 			}
 		}
 
 		val buttonMask: UInt = when(event.keyCode)
 		{
-			// dpad handled by MotionEvents
-			//KeyEvent.KEYCODE_DPAD_LEFT -> ControllerState.BUTTON_DPAD_LEFT
-			//KeyEvent.KEYCODE_DPAD_RIGHT -> ControllerState.BUTTON_DPAD_RIGHT
-			//KeyEvent.KEYCODE_DPAD_UP -> ControllerState.BUTTON_DPAD_UP
-			//KeyEvent.KEYCODE_DPAD_DOWN -> ControllerState.BUTTON_DPAD_DOWN
+			KeyEvent.KEYCODE_DPAD_LEFT -> ControllerState.BUTTON_DPAD_LEFT
+			KeyEvent.KEYCODE_DPAD_RIGHT -> ControllerState.BUTTON_DPAD_RIGHT
+			KeyEvent.KEYCODE_DPAD_UP -> ControllerState.BUTTON_DPAD_UP
+			KeyEvent.KEYCODE_DPAD_DOWN -> ControllerState.BUTTON_DPAD_DOWN
 			KeyEvent.KEYCODE_BUTTON_A -> if(swapCrossMoon) ControllerState.BUTTON_MOON else ControllerState.BUTTON_CROSS
 			KeyEvent.KEYCODE_BUTTON_B -> if(swapCrossMoon) ControllerState.BUTTON_CROSS else ControllerState.BUTTON_MOON
 			KeyEvent.KEYCODE_BUTTON_X -> if(swapCrossMoon) ControllerState.BUTTON_PYRAMID else ControllerState.BUTTON_BOX
@@ -177,14 +179,24 @@ class StreamInput(val context: Context, val preferences: Preferences)
 	{
 		if(event.source and InputDevice.SOURCE_CLASS_JOYSTICK != InputDevice.SOURCE_CLASS_JOYSTICK)
 			return false
-		fun Float.signedAxis() = (this * Short.MAX_VALUE).toInt().toShort()
-		fun Float.unsignedAxis() = (this * UByte.MAX_VALUE.toFloat()).toUInt().toUByte()
+		fun Float.signedAxis() = (coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+		fun Float.unsignedAxis() = (coerceIn(0f, 1f) * UByte.MAX_VALUE.toFloat()).toUInt().toUByte()
+		val device = event.device
+		val useRxRy = device != null &&
+			device.getMotionRange(MotionEvent.AXIS_Z, event.source) == null &&
+			device.getMotionRange(MotionEvent.AXIS_RZ, event.source) == null
 		motionControllerState.leftX = event.getAxisValue(MotionEvent.AXIS_X).signedAxis()
 		motionControllerState.leftY = event.getAxisValue(MotionEvent.AXIS_Y).signedAxis()
-		motionControllerState.rightX = event.getAxisValue(MotionEvent.AXIS_Z).signedAxis()
-		motionControllerState.rightY = event.getAxisValue(MotionEvent.AXIS_RZ).signedAxis()
-		motionControllerState.l2State = event.getAxisValue(MotionEvent.AXIS_LTRIGGER).unsignedAxis()
-		motionControllerState.r2State = event.getAxisValue(MotionEvent.AXIS_RTRIGGER).unsignedAxis()
+		motionControllerState.rightX = event.getAxisValue(if(useRxRy) MotionEvent.AXIS_RX else MotionEvent.AXIS_Z).signedAxis()
+		motionControllerState.rightY = event.getAxisValue(if(useRxRy) MotionEvent.AXIS_RY else MotionEvent.AXIS_RZ).signedAxis()
+		motionControllerState.l2State = maxOf(
+			event.getAxisValue(MotionEvent.AXIS_LTRIGGER),
+			event.getAxisValue(MotionEvent.AXIS_BRAKE)
+		).unsignedAxis()
+		motionControllerState.r2State = maxOf(
+			event.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+			event.getAxisValue(MotionEvent.AXIS_GAS)
+		).unsignedAxis()
 		motionControllerState.buttons = motionControllerState.buttons.let {
 			val dpadX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
 			val dpadY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)

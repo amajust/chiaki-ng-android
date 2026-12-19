@@ -75,6 +75,11 @@ class StreamActivity : AppCompatActivity()
 		binding = ActivityStreamBinding.inflate(layoutInflater)
 		setContentView(binding.root)
 
+		supportFragmentManager.fragments
+			.filterIsInstance<TouchControlsFragment>()
+			.filter { it.id !in controlsJobs }
+			.forEach { bindTouchControlsFragment(it) }
+
 		WindowCompat.setDecorFitsSystemWindows(window, false)
 		insetsController = WindowCompat.getInsetsController(window, window.decorView)
 		insetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -136,21 +141,24 @@ class StreamActivity : AppCompatActivity()
 		}
 	}
 
-	private var controlsJob: Job? = null
+	private val controlsJobs = mutableMapOf<Int, Job>()
+
+	private fun bindTouchControlsFragment(fragment: TouchControlsFragment)
+	{
+		controlsJobs.remove(fragment.id)?.cancel()
+		controlsJobs[fragment.id] = fragment.controllerState
+			.onEach { viewModel.input.touchControllerState = it }
+			.launchIn(lifecycleScope)
+		fragment.onScreenControlsEnabled = viewModel.onScreenControlsEnabled
+		if(fragment is TouchpadOnlyFragment)
+			fragment.touchpadOnlyEnabled = viewModel.touchpadOnlyEnabled
+	}
 
 	override fun onAttachFragment(fragment: Fragment)
 	{
 		super.onAttachFragment(fragment)
-		if(fragment is TouchControlsFragment)
-		{
-			controlsJob?.cancel()
-			controlsJob = fragment.controllerState
-				.onEach { viewModel.input.touchControllerState = it }
-				.launchIn(lifecycleScope)
-			fragment.onScreenControlsEnabled = viewModel.onScreenControlsEnabled
-			if(fragment is TouchpadOnlyFragment)
-				fragment.touchpadOnlyEnabled = viewModel.touchpadOnlyEnabled
-		}
+		if(fragment is TouchControlsFragment && this::viewModel.isInitialized)
+			bindTouchControlsFragment(fragment)
 	}
 
 	override fun onResume()
@@ -169,7 +177,8 @@ class StreamActivity : AppCompatActivity()
 	override fun onDestroy()
 	{
 		super.onDestroy()
-		controlsJob?.cancel()
+		controlsJobs.values.forEach { it.cancel() }
+		controlsJobs.clear()
 	}
 
 	private fun reconnect()

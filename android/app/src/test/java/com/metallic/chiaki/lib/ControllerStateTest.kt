@@ -47,4 +47,23 @@ class ControllerStateTest
 		assertEquals(0.toUByte(), state.r2State)
 		assertEquals(0, state.leftX.toInt())
 	}
+
+	@Test
+	fun deepCopy_isolatesTouchesForStateFlowEquality()
+	{
+		val state = ControllerState()
+		val touchId = state.startTouch(100U, 200U)
+		assertNotNull(touchId)
+		val snapshot1 = state.deepCopy()
+
+		assertTrue(state.setTouchPos(touchId!!, 300U, 400U))
+		val snapshot2 = state.deepCopy()
+		assertNotEquals(snapshot1, snapshot2)
+
+		state.stopTouch(touchId)
+		val snapshot3 = state.deepCopy()
+		assertNotEquals(snapshot2, snapshot3)
+		assertEquals((-1).toByte(), snapshot3.touches[0].id)
+		assertEquals(touchId.toByte(), snapshot2.touches[0].id)
+	}
 }

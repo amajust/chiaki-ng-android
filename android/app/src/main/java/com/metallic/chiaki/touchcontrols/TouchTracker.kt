@@ -49,6 +49,15 @@ class TouchTracker
 						currentPosition = Vector(event.getX(pointerIndex), event.getY(pointerIndex))
 				}
 			}
+
+			MotionEvent.ACTION_CANCEL ->
+			{
+				if(pointerId != null)
+				{
+					pointerId = null
+					currentPosition = null
+				}
+			}
 		}
 	}
 }

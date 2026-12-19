@@ -59,7 +59,7 @@ class TouchpadView @JvmOverloads constructor(
 	}
 	private val pointerTouches = mutableMapOf<Int, Touch>()
 
-	private val _controllerState = MutableStateFlow(state.copy())
+	private val _controllerState = MutableStateFlow(state.deepCopy())
 	val controllerState: StateFlow<ControllerState> get() = _controllerState.asStateFlow()
 
 	private var shortPressingTouches = listOf<Touch>()
@@ -140,12 +140,26 @@ class TouchpadView @JvmOverloads constructor(
 						acc
 					else
 					{
-						it.value.onMove(event.getX(event.actionIndex), event.getY(event.actionIndex))
-						acc || state.setTouchPos(it.value.stateId, touchX(event, index), touchY(event, index))
+						it.value.onMove(event.getX(index), event.getY(index))
+						val posChanged = state.setTouchPos(it.value.stateId, touchX(event, index), touchY(event, index))
+						acc || posChanged
 					}
 				}
 				if(changed)
 					triggerStateChanged()
+			}
+			MotionEvent.ACTION_CANCEL -> {
+				pointerTouches.values.forEach {
+					removeCallbacks(it.startButtonHoldRunnable)
+					state.stopTouch(it.stateId)
+				}
+				pointerTouches.clear()
+				if(buttonHeld)
+				{
+					buttonHeld = false
+					state.buttons = state.buttons and ControllerState.BUTTON_TOUCHPAD.inv()
+				}
+				triggerStateChanged()
 			}
 		}
 		return true
@@ -162,6 +176,6 @@ class TouchpadView @JvmOverloads constructor(
 	private fun triggerStateChanged()
 	{
 		invalidate()
-		_controllerState.value = state.copy()
+		_controllerState.value = state.deepCopy()
 	}
 }
