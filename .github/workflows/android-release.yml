@@ -56,13 +56,11 @@ jobs:
           protoc --version
           /usr/bin/python3 -c "import google.protobuf; print('python protobuf:', google.protobuf.__version__)"
 
-      - name: Set up Android SDK & NDK
-        uses: android-actions/setup-android@v3
-
       - name: Install required Android SDK, NDK, and CMake packages
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install \
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "cmake;3.22.1" \
