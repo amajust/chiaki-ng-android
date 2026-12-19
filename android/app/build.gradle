@@ -17,7 +17,13 @@ def chiakiVersionMajor = grepVersionComponent(rootCMakeListsContent, "CHIAKI_VER
 def chiakiVersionMinor = grepVersionComponent(rootCMakeListsContent, "CHIAKI_VERSION_MINOR")
 def chiakiVersionPatch = grepVersionComponent(rootCMakeListsContent, "CHIAKI_VERSION_PATCH")
 def chiakiVersion = "$chiakiVersionMajor.$chiakiVersionMinor.$chiakiVersionPatch"
-println("Determined Chiaki Version: $chiakiVersion")
+def chiakiVersionCode = (project.findProperty("chiakiVersionCode") ?: "12").toString().toInteger()
+def chiakiVersionName = chiakiVersion + (project.findProperty("chiakiVersionNameSuffix") ?: "")
+def chiakiSplitApksEnabled = project.findProperty("chiakiSplitApks")?.toString()?.toBoolean() ?: false
+def chiakiAbisList = project.hasProperty("chiakiAbis")
+        ? project.property("chiakiAbis").toString().split(",").collect { it.trim() }.findAll { it }
+        : []
+println("Determined Chiaki Version: $chiakiVersionName (code $chiakiVersionCode)")
 
 android {
     namespace "com.metallic.chiaki"
@@ -28,11 +34,11 @@ android {
         applicationId "com.metallic.chiaki"
         minSdk 24
         targetSdk 35
-        versionCode (project.findProperty("chiakiVersionCode") ?: "12").toInteger()
-        versionName chiakiVersion + (project.findProperty("chiakiVersionNameSuffix") ?: "")
-        if (!project.findProperty("chiakiSplitApks")?.toString()?.toBoolean() && project.hasProperty("chiakiAbis")) {
+        versionCode chiakiVersionCode
+        versionName chiakiVersionName
+        if (!chiakiSplitApksEnabled && !chiakiAbisList.isEmpty()) {
             ndk {
-                abiFilters(*project.property("chiakiAbis").toString().split(",").collect { it.trim() }.findAll { it })
+                abiFilters(*chiakiAbisList)
             }
         }
         externalNativeBuild {
@@ -79,12 +85,8 @@ android {
         }
     }
 
-    if (project.findProperty("chiakiSplitApks")?.toString()?.toBoolean()) {
-        def splitAbis = (project.findProperty("chiakiAbis") ?: "arm64-v8a,armeabi-v7a")
-                .toString()
-                .split(",")
-                .collect { it.trim() }
-                .findAll { it }
+    if (chiakiSplitApksEnabled) {
+        def splitAbis = !chiakiAbisList.isEmpty() ? chiakiAbisList : ["arm64-v8a", "armeabi-v7a"]
         splits {
             abi {
                 enable true
