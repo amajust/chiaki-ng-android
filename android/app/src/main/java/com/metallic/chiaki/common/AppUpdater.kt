@@ -81,7 +81,7 @@ object AppUpdater
 	private val moshi: Moshi by lazy { Moshi.Builder().build() }
 	private val releaseAdapter by lazy { moshi.adapter(GitHubReleaseDto::class.java) }
 
-	private val bodyVersionCodeRegex = Regex("""Version\s+Code:\s*\*?\*?`?(\d+)`?\*?\*?""", RegexOption.IGNORE_CASE)
+	private val bodyVersionCodeRegex = Regex("""Version\s+Code:[\s*`]*(\d+)""", RegexOption.IGNORE_CASE)
 	private val tagBuildNumberRegex = Regex("""-b(\d+)$""", RegexOption.IGNORE_CASE)
 	private val sha256LineRegex = Regex("""^([0-9a-fA-F]{64})\s+[* ]?(.+)$""")
 
