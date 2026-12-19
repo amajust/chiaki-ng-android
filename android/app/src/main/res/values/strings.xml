@@ -105,6 +105,22 @@
     <string name="display_hosts_empty_discovery_on_info">No consoles added or discovered.</string>
     <string name="stream_on_screen_controls">On-Screen Controls</string>
     <string name="stream_touchpad_only">Touchpad only</string>
+    <string name="preferences_check_updates_title">Check for Updates</string>
+    <string name="preferences_check_updates_summary">Installed version: %s</string>
+    <string name="updater_checking">Checking for updates…</string>
+    <string name="updater_up_to_date">Already up to date (%s)</string>
+    <string name="updater_check_failed">Update check failed: %s</string>
+    <string name="updater_dialog_title">Update Available</string>
+    <string name="updater_dialog_message">Installed: %1$s\nLatest: %2$s\n\nPackage: %3$s (%4$s)</string>
+    <string name="updater_action_download">Download &amp; Install</string>
+    <string name="updater_action_later">Later</string>
+    <string name="updater_action_skip">Skip</string>
+    <string name="updater_permission_title">Allow App Installs</string>
+    <string name="updater_permission_message">Android requires permission to install updates directly from Chiaki. Enable "Allow from this source", then tap Download &amp; Install again.</string>
+    <string name="updater_permission_open_settings">Open Settings</string>
+    <string name="updater_downloading_title">Downloading Update</string>
+    <string name="updater_downloading_progress">Downloading… %d%%</string>
+    <string name="updater_download_failed">Download failed: %s</string>
 
     <!-- Don't localize these -->
     <string name="preferences_discovery_enabled_key">discovery_enabled</string>
@@ -121,4 +137,5 @@
     <string name="preferences_fps_key">stream_fps</string>
     <string name="preferences_bitrate_key">stream_bitrate</string>
     <string name="preferences_codec_key">stream_codec</string>
+    <string name="preferences_check_updates_key">check_updates</string>
 </resources>

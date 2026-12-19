@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.*
 import com.metallic.chiaki.R
+import com.metallic.chiaki.common.AppUpdater
 import com.metallic.chiaki.common.Preferences
 import com.metallic.chiaki.common.exportAndShareAllSettings
 import com.metallic.chiaki.common.ext.viewModelFactory
@@ -131,6 +132,13 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
 
 		preferenceScreen.findPreference<Preference>(getString(R.string.preferences_export_settings_key))?.setOnPreferenceClickListener { exportSettings(); true }
 		preferenceScreen.findPreference<Preference>(getString(R.string.preferences_import_settings_key))?.setOnPreferenceClickListener { importSettings(); true }
+		preferenceScreen.findPreference<Preference>(getString(R.string.preferences_check_updates_key))?.let {
+			it.summary = getString(R.string.preferences_check_updates_summary, AppUpdater.currentVersionName(context))
+			it.setOnPreferenceClickListener {
+				activity?.let { act -> AppUpdater.checkManually(act, lifecycleScope) }
+				true
+			}
+		}
 	}
 
 	override fun getTitle(resources: Resources): String = resources.getString(R.string.title_settings)

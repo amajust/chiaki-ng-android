@@ -6,4 +6,7 @@
     <cache-path
         name="export_settings"
         path="export_settings/"/> <!-- must be in sync with SerializedSettings.kt -->
+    <cache-path
+        name="apk_updates"
+        path="apk_updates/"/> <!-- must be in sync with AppUpdater.kt -->
 </paths>

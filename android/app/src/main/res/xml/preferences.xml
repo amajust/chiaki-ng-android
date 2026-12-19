@@ -49,6 +49,11 @@
             app:title="@string/preferences_logs_title"
             app:fragment="com.metallic.chiaki.settings.SettingsLogsFragment"
             app:icon="@drawable/ic_log"/>
+
+        <Preference
+            app:key="@string/preferences_check_updates_key"
+            app:title="@string/preferences_check_updates_title"
+            app:icon="@drawable/ic_update"/>
     </PreferenceCategory>
 
     <PreferenceCategory
