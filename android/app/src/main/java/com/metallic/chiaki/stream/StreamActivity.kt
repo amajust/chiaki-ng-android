@@ -54,6 +54,11 @@ class StreamActivity : AppCompatActivity()
 	private lateinit var insetsController: WindowInsetsControllerCompat
 
 	private val uiVisibilityHandler = Handler(Looper.getMainLooper())
+	private var overlayPinnedByUser = false
+	private val reconnectRunnable = Runnable {
+		if(!isFinishing && !isDestroyed)
+			viewModel.session.resume()
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?)
 	{
@@ -94,7 +99,7 @@ class StreamActivity : AppCompatActivity()
 			val systemBars = insets.isVisible(WindowInsetsCompat.Type.systemBars())
 			if(systemBars)
 				showOverlay()
-			else
+			else if(!overlayPinnedByUser)
 				hideOverlay()
 			insets
 		}
@@ -146,17 +151,21 @@ class StreamActivity : AppCompatActivity()
 		binding.streamMenuButton.setOnClickListener {
 			if(binding.overlay.isVisible)
 			{
+				overlayPinnedByUser = false
 				uiVisibilityHandler.removeCallbacks(hideSystemUIRunnable)
 				hideOverlay()
 				hideSystemUI()
 			}
 			else
 			{
+				overlayPinnedByUser = true
 				showOverlay()
 			}
 		}
 
 		binding.exitStreamButton.setOnClickListener {
+			uiVisibilityHandler.removeCallbacks(reconnectRunnable)
+			viewModel.session.shutdown()
 			finish()
 		}
 
@@ -217,46 +226,53 @@ class StreamActivity : AppCompatActivity()
 	override fun onDestroy()
 	{
 		super.onDestroy()
+		uiVisibilityHandler.removeCallbacks(reconnectRunnable)
+		uiVisibilityHandler.removeCallbacks(hideSystemUIRunnable)
 		controlsJobs.values.forEach { it.cancel() }
 		controlsJobs.clear()
 	}
 
 	private fun reconnect()
 	{
+		uiVisibilityHandler.removeCallbacks(reconnectRunnable)
 		viewModel.session.shutdown()
-		viewModel.session.resume()
+		uiVisibilityHandler.postDelayed(reconnectRunnable, 300L)
 	}
 
 	private val hideSystemUIRunnable = Runnable {
+		overlayPinnedByUser = false
 		hideOverlay()
 		hideSystemUI()
 	}
 
 	private fun showOverlay()
 	{
+		binding.overlay.animate().cancel()
 		binding.overlay.isVisible = true
+		binding.overlay.alpha = 1.0f
 		binding.overlay.animate()
 			.alpha(1.0f)
-			.setListener(object: AnimatorListenerAdapter()
-			{
-				override fun onAnimationEnd(animation: Animator)
-				{
-					binding.overlay.alpha = 1.0f
-				}
-			})
+			.setListener(null)
 		uiVisibilityHandler.removeCallbacks(hideSystemUIRunnable)
 		uiVisibilityHandler.postDelayed(hideSystemUIRunnable, HIDE_UI_TIMEOUT_MS)
 	}
 
 	private fun hideOverlay()
 	{
+		binding.overlay.animate().cancel()
 		binding.overlay.animate()
 			.alpha(0.0f)
 			.setListener(object: AnimatorListenerAdapter()
 			{
+				private var cancelled = false
+				override fun onAnimationCancel(animation: Animator)
+				{
+					cancelled = true
+				}
 				override fun onAnimationEnd(animation: Animator)
 				{
-					binding.overlay.isGone = true
+					if(!cancelled)
+						binding.overlay.isGone = true
 				}
 			})
 	}
@@ -296,24 +312,25 @@ class StreamActivity : AppCompatActivity()
 					{
 						dialog?.dismiss()
 						val reasonStr = state.reasonString
-						val dialog = MaterialAlertDialogBuilder(this)
+						val quitDialog = MaterialAlertDialogBuilder(this)
 							.setMessage(getString(R.string.alert_message_session_quit, state.reason.toString())
 									+ (if(reasonStr != null) "\n$reasonStr" else ""))
 							.setPositiveButton(R.string.action_reconnect) { _, _ ->
-								dialog = null
+								this@StreamActivity.dialog = null
 								reconnect()
 							}
 							.setOnCancelListener {
-								dialog = null
+								this@StreamActivity.dialog = null
 								finish()
 							}
 							.setNegativeButton(R.string.action_quit_session) { _, _ ->
-								dialog = null
+								this@StreamActivity.dialog = null
 								finish()
 							}
 							.create()
 						dialogContents = StreamQuitDialog
-						dialog.show()
+						this@StreamActivity.dialog = quitDialog
+						quitDialog.show()
 					}
 					else
 						finish()
