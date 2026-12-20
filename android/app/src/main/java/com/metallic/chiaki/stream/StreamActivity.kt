@@ -47,6 +47,9 @@ class StreamActivity : AppCompatActivity()
 	{
 		const val EXTRA_CONNECT_INFO = "connect_info"
 		private const val HIDE_UI_TIMEOUT_MS = 5000L
+		private const val MAX_RP_IN_USE_RETRIES = 5
+		private const val RP_IN_USE_RETRY_DELAY_MS = 1500L
+		private const val MANUAL_RECONNECT_DELAY_MS = 1000L
 	}
 
 	private lateinit var viewModel: StreamViewModel
@@ -55,6 +58,7 @@ class StreamActivity : AppCompatActivity()
 
 	private val uiVisibilityHandler = Handler(Looper.getMainLooper())
 	private var overlayPinnedByUser = false
+	private var rpInUseRetries = 0
 	private val reconnectRunnable = Runnable {
 		if(!isFinishing && !isDestroyed)
 			viewModel.session.resume()
@@ -232,12 +236,19 @@ class StreamActivity : AppCompatActivity()
 		controlsJobs.clear()
 	}
 
-	private fun reconnect()
+	private fun reconnect(delayMs: Long = MANUAL_RECONNECT_DELAY_MS)
 	{
 		uiVisibilityHandler.removeCallbacks(reconnectRunnable)
 		viewModel.session.shutdown()
-		uiVisibilityHandler.postDelayed(reconnectRunnable, 300L)
+		binding.progressBar.visibility = View.VISIBLE
+		uiVisibilityHandler.postDelayed(reconnectRunnable, delayMs)
 	}
+
+	private fun isRemoteAlreadyInUse(reasonString: String?) =
+		reasonString != null && (
+			reasonString.contains("0x80108b10", ignoreCase = true) ||
+			reasonString.contains("already in use", ignoreCase = true)
+		)
 
 	private val hideSystemUIRunnable = Runnable {
 		overlayPinnedByUser = false
@@ -304,8 +315,20 @@ class StreamActivity : AppCompatActivity()
 
 		when(state)
 		{
+			is StreamStateConnected ->
+			{
+				rpInUseRetries = 0
+			}
+
 			is StreamStateQuit ->
 			{
+				if(state.reason.isError && isRemoteAlreadyInUse(state.reasonString) && rpInUseRetries < MAX_RP_IN_USE_RETRIES)
+				{
+					rpInUseRetries++
+					reconnect(RP_IN_USE_RETRY_DELAY_MS)
+					return
+				}
+
 				if(dialogContents != StreamQuitDialog)
 				{
 					if(state.reason.isError)
@@ -317,6 +340,7 @@ class StreamActivity : AppCompatActivity()
 									+ (if(reasonStr != null) "\n$reasonStr" else ""))
 							.setPositiveButton(R.string.action_reconnect) { _, _ ->
 								this@StreamActivity.dialog = null
+								rpInUseRetries = 0
 								reconnect()
 							}
 							.setOnCancelListener {
