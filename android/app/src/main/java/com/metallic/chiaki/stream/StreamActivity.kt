@@ -4,7 +4,7 @@ package com.metallic.chiaki.stream
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.graphics.Matrix
 import android.os.*
 import android.view.*
